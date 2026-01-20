@@ -1,0 +1,63 @@
+spring:
+  application:
+    name: issuerms
+  datasource:
+    url: jdbc:h2:mem:issuedb;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    driverClassName: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+  h2:
+    console:
+      enabled: true
+
+server:
+  port: 8082
+
+eureka:
+  client:
+    register-with-eureka: true
+    fetch-registry: true
+    serviceUrl:
+      defaultZone: ${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE:http://localhost:8761/eureka}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      bookms:
+        slidingWindowType: COUNT_BASED
+        slidingWindowSize: 10
+        minimumNumberOfCalls: 5
+        failureRateThreshold: 50
+        waitDurationInOpenState: 5s
+        permittedNumberOfCallsInHalfOpenState: 2
+
+  retry:
+    instances:
+      bookms:
+        maxAttempts: 2          # retry once (1 call + 1 retry)
+        waitDuration: 500ms
+        retryExceptions:
+          - feign.RetryableException
+        ignoreExceptions:
+          - org.springframework.web.server.ResponseStatusException
+          - feign.FeignException$BadRequest
+          - feign.FeignException$NotFound
+          - feign.FeignException$Unauthorized
+          - feign.FeignException$Forbidden
+
+logging:
+  level:
+    io.github.resilience4j: DEBUG

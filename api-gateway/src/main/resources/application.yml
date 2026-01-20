@@ -1,0 +1,52 @@
+spring:
+  application:
+    name: api-gateway
+
+  cloud:
+    gateway:
+      routes:
+        - id: bookms
+          uri: lb://bookms
+          predicates:
+            - Path=/bookms/api/**
+          filters:
+            - StripPrefix=1
+            - name: CircuitBreaker
+              args:
+                name: bookmsCB
+                fallbackUri: forward:/fallback/bookms
+
+        - id: issuerms
+          uri: lb://issuerms
+          predicates:
+            - Path=/issuerms/api/**
+          filters:
+            - StripPrefix=1
+            - name: CircuitBreaker
+              args:
+                name: issuermsCB
+                fallbackUri: forward:/fallback/issuerms
+
+server:
+  port: 8080
+
+eureka:
+  client:
+    register-with-eureka: true
+    fetch-registry: true
+    serviceUrl:
+      defaultZone: ${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE:http://localhost:8761/eureka}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      show-details: always
+
+app:
+  security:
+    jwt:
+      signing-key: ${JWT_SIGNING_KEY:amazing-books-signing-key-2025-secure-32bytes}
